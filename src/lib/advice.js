@@ -58,3 +58,6 @@ export function feedbackText({ name, result, readings, notes, overall }) {
   });
   return out.join("\n").trim();
 }
+
+/* "Amira Hassan" → "AH" */
+export const initials = (name) => (name.match(/[\p{L}\p{N}]+/gu) || ["?"]).slice(0, 2).map((w) => w[0].toUpperCase()).join("");

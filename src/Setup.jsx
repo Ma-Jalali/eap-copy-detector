@@ -2,7 +2,8 @@ import React, { useRef, useState } from "react";
 import { countWords, LEVELS } from "./lib/engine";
 import { ACCEPT, nameFromFile, readFile } from "./lib/files";
 import { plural } from "./lib/advice";
-import Icon, { Picture } from "./icons";
+import Icon from "./icons";
+import { Hero, EssaySpot, BooksSpot, SpotCompare, SpotRewrite, SpotClass, SpotReport, SpotPrivate } from "./art";
 import { blankEssay, blankReading } from "./lib/blank";
 
 const LEVEL_TEXT = {
@@ -44,6 +45,7 @@ export default function Setup({ state, patch, patchEssay, say, teacher, used, wr
   const [loading, setLoading] = useState(null);
   const [problem, setProblem] = useState({});
   const [opened, setOpened] = useState(null);
+  const [tune, setTune] = useState(false);
   const essayBox = useRef(), readingBox = useRef();
   const shown = teacher ? essays : essays.slice(0, 1);
   const list = teacher && essays.length > 1;
@@ -93,145 +95,197 @@ export default function Setup({ state, patch, patchEssay, say, teacher, used, wr
     onCheck();
   };
 
+  const essayWords = written.reduce((a, e) => a + countWords(e.text), 0);
+  const perks = teacher ? [
+    [SpotClass, "A whole class at once", "Add every essay together and see who needs help first."],
+    [SpotReport, "Feedback ready to send", "Write a note on each passage, then print a report or copy it into an email."],
+    [SpotPrivate, "Private", "Student work never leaves this computer."],
+  ] : [
+    [SpotCompare, "See it side by side", "Each passage appears next to the reading it came from, with the matching words marked."],
+    [SpotRewrite, "Practise your own words", "Hide the reading, write the idea again, and see straight away if it is different enough."],
+    [SpotPrivate, "Private", "Your essay never leaves this computer."],
+  ];
+
   return (
-    <main className="wrap setup">
-      <section className="intro">
-        <div>
-          <h1>{teacher ? "Compare student essays with their readings" : "Is your essay too close to your readings?"}</h1>
-          <p className="lead">
-            {teacher
-              ? "See what was copied, what was only slightly changed, and which reading it came from. Then add your notes and print a report."
-              : "See the sentences you copied, and the ones you changed only a little. Then get help to write them in your own words."}
-          </p>
-          <div className="who">
-            <div className="switch" role="radiogroup" aria-label="Who is using this page">
-              {[["student", "person", "I am a student"], ["teacher", "people", "I am a teacher"]].map(([r, icon, label]) => (
-                <button key={r} role="radio" aria-checked={role === r} onClick={() => patch({ role: r })}><Icon name={icon} /> {label}</button>
-              ))}
+    <main className="setup">
+      <section className="hero">
+        <div className="wrap">
+          <div className="hero-text">
+            <h1>{teacher ? "Compare student essays with their readings" : "Is your essay too close to your readings?"}</h1>
+            <p className="lead">
+              {teacher
+                ? "See what was copied, what was only slightly changed, and which reading it came from. Then add your notes and print a report."
+                : "See the sentences you copied, and the ones you changed only a little. Then get help to write them in your own words."}
+            </p>
+            <div className="who">
+              <div className="switch" role="radiogroup" aria-label="Who is using this page">
+                {[["student", "person", "I am a student"], ["teacher", "people", "I am a teacher"]].map(([r, icon, label]) => (
+                  <button key={r} role="radio" aria-checked={role === r} onClick={() => patch({ role: r })}><Icon name={icon} /> {label}</button>
+                ))}
+              </div>
+              <button className="ghost" onClick={onExample}><Icon name="play" /> See an example</button>
             </div>
-            <button className="link" onClick={onExample}><Icon name="play" /> See an example</button>
-          </div>
-        </div>
-        <Picture />
-      </section>
-
-      <div className="steps">
-        {/* ── step 1 ── */}
-        <section ref={essayBox} aria-labelledby="s1">
-          <h2 id="s1"><span className="num">1</span> {teacher ? "Add the essays" : "Add your essay"}</h2>
-          <Drop className="panel" onFiles={addEssays}>
-            {!list && shown.map((e) => (
-              <React.Fragment key={e.id}>
-                {teacher && (
-                  <div className="row head">
-                    <Icon name="person" />
-                    <input value={e.name} onChange={(x) => patchEssay(e.id, { name: x.target.value })} placeholder="Student’s name (optional)" aria-label="Student’s name" />
-                  </div>
-                )}
-                <textarea className="paper big" value={e.text} aria-label={teacher ? "Essay text" : "Your essay"} placeholder={teacher ? "Paste one essay here" : "Paste your essay here"}
-                  onChange={(x) => { patchEssay(e.id, { text: x.target.value }); if (problem.essay) setProblem((p) => ({ ...p, essay: null })); }} />
-              </React.Fragment>
-            ))}
-            {list && (
-              <ul className="stack">
-                {shown.map((e, i) => {
-                  const on = opened === e.id || !e.text.trim();
-                  return (
-                    <li key={e.id} className={on ? "on" : ""}>
-                      <div className="row">
-                        <Icon name="essay" />
-                        <input value={e.name} onChange={(x) => patchEssay(e.id, { name: x.target.value })} placeholder={`Student ${i + 1}`} aria-label={`Name of student ${i + 1}`} />
-                        <Count text={e.text} />
-                        <button className="mini" onClick={() => setOpened(on ? null : e.id)}>{on ? "Close" : "Open"}</button>
-                        <button className="mini square" aria-label={`Remove ${e.name || `student ${i + 1}`}`} onClick={() => remove("essays", e, blankEssay, "Essay")}><Icon name="x" size={17} /></button>
-                      </div>
-                      {on && <textarea className="paper" value={e.text} aria-label={`Essay ${i + 1}`} placeholder="Paste the essay here" onFocus={() => setOpened(e.id)} onChange={(x) => patchEssay(e.id, { text: x.target.value })} />}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            <div className="row end">
-              <FileButton onFiles={addEssays} multiple={teacher}>{loading === "essay" ? "Opening…" : teacher ? "Choose files" : "Choose a file"}</FileButton>
-              <span className="hint">{teacher ? "Word or PDF. You can pick a whole class at once." : "Word or PDF"}</span>
-              <span className="grow" />
-              {teacher && written.length > 0 && written.length === essays.length
-                ? <button className="plain" onClick={() => patch((s) => ({ essays: [...s.essays, blankEssay()] }))}><Icon name="plus" size={19} /> Paste another</button>
-                : !list && <Count text={shown[0].text} />}
-            </div>
-          </Drop>
-          <Problem>{problem.essay}</Problem>
-        </section>
-
-        {/* ── step 2 ── */}
-        <section ref={readingBox} aria-labelledby="s2">
-          <h2 id="s2"><span className="num">2</span> {teacher ? "Add the readings they used" : "Add the readings you used"}</h2>
-          <Drop className="panel" onFiles={addReadings}>
-            <ul className="stack">
-              {readings.map((r, i) => (
-                <li key={r.id}>
-                  <div className="row">
-                    <Icon name="book" />
-                    <input value={r.name} onChange={(e) => setReading(r.id, { name: e.target.value })} placeholder="Author and year, for example Chen (2021)" aria-label={`Author and year of reading ${i + 1}`} />
-                    <Count text={r.text} />
-                    {(readings.length > 1 || r.text) && (
-                      <button className="mini square" aria-label={`Remove ${r.name || `reading ${i + 1}`}`} onClick={() => remove("readings", r, blankReading, "Reading")}><Icon name="x" size={17} /></button>
-                    )}
-                  </div>
-                  <textarea className={`paper ${readings.length === 1 ? "tall" : ""}`} value={r.text} aria-label={`Text of reading ${i + 1}`} placeholder="Paste this reading here"
-                    onChange={(e) => { setReading(r.id, { text: e.target.value }); if (problem.reading) setProblem((p) => ({ ...p, reading: null })); }} />
-                </li>
-              ))}
+            <ul className="assure">
+              {["Nothing is uploaded", "Opens Word and PDF", "Finds reworded copies"].map((t) => <li key={t}><span><Icon name="check" size={13} /></span>{t}</li>)}
             </ul>
-            <div className="row end">
-              <FileButton onFiles={addReadings} multiple>{loading === "reading" ? "Opening…" : "Choose files"}</FileButton>
-              <span className="hint">Word or PDF</span>
-              <span className="grow" />
-              <button className="plain" onClick={() => patch((s) => ({ readings: [...s.readings, blankReading()] }))}><Icon name="plus" size={19} /> Another reading</button>
-            </div>
-          </Drop>
-          <Problem>{problem.reading}</Problem>
-        </section>
-      </div>
-
-      {/* ── step 3 ── */}
-      <div className="launch">
-        <button className="go" onClick={submit} disabled={busy || !!loading}>
-          {busy ? "Checking…" : teacher ? (written.length > 1 ? `Check ${written.length} essays` : "Check the essay") : "Check my essay"}
-        </button>
-        <details className="settings">
-          <summary><Icon name="sliders" /> Settings <Icon name="down" size={16} /></summary>
-          <div className="sheet">
-            <fieldset>
-              <legend>How closely should it look?</legend>
-              {Object.keys(LEVEL_TEXT).map((k) => (
-                <label key={k}><input type="radio" name="level" checked={level === k} onChange={() => patch({ level: k })} /><span><b>{LEVEL_TEXT[k][0]}</b> {LEVEL_TEXT[k][1]}</span></label>
-              ))}
-            </fieldset>
-            <label><input type="checkbox" checked={skipQuotes} onChange={(e) => patch({ skipQuotes: e.target.checked })} /><span><b>Allow quotations</b> Words inside quotation marks are not counted as copied.</span></label>
           </div>
-        </details>
-      </div>
-
-      {/* ── what the marks mean, taught with one sentence ── */}
-      <section className="lesson" aria-labelledby="lesson">
-        <h2 id="lesson">What it looks for</h2>
-        <blockquote><Icon name="book" /> <span>Trees in urban areas absorb pollutants and lower ambient temperatures during heatwaves.</span><cite>A sentence in the reading, Okonkwo (2020)</cite></blockquote>
-        <dl>
-          <div>
-            <dt className="t-copied"><Icon name="copied" /> Copied word for word</dt>
-            <dd className="paper"><span className="m copied">Trees in urban areas absorb pollutants and lower ambient temperatures</span> every summer.</dd>
-          </div>
-          <div>
-            <dt className="t-similar"><Icon name="similar" /> Very similar wording</dt>
-            <dd className="paper"><span className="m similar">Plants in cities absorb pollution and reduce ambient temperatures in heatwaves.</span></dd>
-          </div>
-          <div>
-            <dt className="t-fine"><Icon name="tick" /> Your own words, with a citation</dt>
-            <dd className="paper">Okonkwo (2020) shows that leafy streets stay cooler and have cleaner air when summers turn extreme.</dd>
-          </div>
-        </dl>
+          <Hero />
+        </div>
       </section>
+
+      <div className="wrap">
+        <div className="steps">
+          {/* ── step 1 ── */}
+          <section className="step" ref={essayBox} aria-labelledby="s1">
+            <header>
+              <span className="num">1</span>
+              <div><h2 id="s1">{teacher ? "Add the essays" : "Add your essay"}</h2><p>{teacher ? "Paste one, or choose a whole class of files." : "Paste it in, or choose a Word or PDF file."}</p></div>
+              {written.length > 0 && <span className="done"><Icon name="check" size={15} /> {list ? plural(written.length, "essay") : plural(essayWords, "word")}</span>}
+            </header>
+            <Drop className="panel" onFiles={addEssays}>
+              {!list && shown.map((e) => (
+                <React.Fragment key={e.id}>
+                  {teacher && (
+                    <div className="row head">
+                      <Icon name="person" />
+                      <input value={e.name} onChange={(x) => patchEssay(e.id, { name: x.target.value })} placeholder="Student’s name (optional)" aria-label="Student’s name" />
+                    </div>
+                  )}
+                  <div className="field">
+                    <textarea className="paper big" value={e.text} aria-label={teacher ? "Essay text" : "Your essay"} placeholder=" "
+                      onChange={(x) => { patchEssay(e.id, { text: x.target.value }); if (problem.essay) setProblem((p) => ({ ...p, essay: null })); }} />
+                    <div className="empty" aria-hidden="true"><EssaySpot /><b>{teacher ? "Paste an essay here" : "Paste your essay here"}</b><span>or drop a Word or PDF file onto this box</span></div>
+                  </div>
+                </React.Fragment>
+              ))}
+              {list && (
+                <ul className="stack">
+                  {shown.map((e, i) => {
+                    const on = opened === e.id || !e.text.trim();
+                    return (
+                      <li key={e.id} className={on ? "on" : ""}>
+                        <div className="row">
+                          <Icon name="essay" />
+                          <input value={e.name} onChange={(x) => patchEssay(e.id, { name: x.target.value })} placeholder={`Student ${i + 1}`} aria-label={`Name of student ${i + 1}`} />
+                          <Count text={e.text} />
+                          <button className="mini" onClick={() => setOpened(on ? null : e.id)}>{on ? "Close" : "Open"}</button>
+                          <button className="mini square" aria-label={`Remove ${e.name || `student ${i + 1}`}`} onClick={() => remove("essays", e, blankEssay, "Essay")}><Icon name="x" size={17} /></button>
+                        </div>
+                        {on && <textarea className="paper" value={e.text} aria-label={`Essay ${i + 1}`} placeholder="Paste the essay here" onFocus={() => setOpened(e.id)} onChange={(x) => patchEssay(e.id, { text: x.target.value })} />}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              <div className="row end">
+                <FileButton onFiles={addEssays} multiple={teacher}>{loading === "essay" ? "Opening…" : teacher ? "Choose files" : "Choose a file"}</FileButton>
+                <span className="hint">{teacher ? "Word or PDF. Pick as many as you like." : "Word or PDF"}</span>
+                <span className="grow" />
+                {teacher && written.length > 0 && written.length === essays.length
+                  && <button className="plain" onClick={() => patch((s) => ({ essays: [...s.essays, blankEssay()] }))}><Icon name="plus" size={19} /> Paste another</button>}
+              </div>
+            </Drop>
+            <Problem>{problem.essay}</Problem>
+          </section>
+
+          <span className="versus" aria-hidden="true"><Icon name="swap" size={22} /></span>
+
+          {/* ── step 2 ── */}
+          <section className="step" ref={readingBox} aria-labelledby="s2">
+            <header>
+              <span className="num">2</span>
+              <div><h2 id="s2">{teacher ? "Add the readings they used" : "Add the readings you used"}</h2><p>The articles or chapters the essay is based on.</p></div>
+              {used.length > 0 && <span className="done"><Icon name="check" size={15} /> {plural(used.length, "reading")}</span>}
+            </header>
+            <Drop className="panel" onFiles={addReadings}>
+              <ul className="stack">
+                {readings.map((r, i) => (
+                  <li key={r.id}>
+                    <div className="row">
+                      <Icon name="book" />
+                      <input value={r.name} onChange={(e) => setReading(r.id, { name: e.target.value })} placeholder="Author and year, for example Chen (2021)" aria-label={`Author and year of reading ${i + 1}`} />
+                      <Count text={r.text} />
+                      {(readings.length > 1 || r.text) && (
+                        <button className="mini square" aria-label={`Remove ${r.name || `reading ${i + 1}`}`} onClick={() => remove("readings", r, blankReading, "Reading")}><Icon name="x" size={17} /></button>
+                      )}
+                    </div>
+                    <div className="field">
+                      <textarea className={`paper ${readings.length === 1 ? "tall" : ""}`} value={r.text} aria-label={`Text of reading ${i + 1}`} placeholder={readings.length === 1 ? " " : "Paste this reading here"}
+                        onChange={(e) => { setReading(r.id, { text: e.target.value }); if (problem.reading) setProblem((p) => ({ ...p, reading: null })); }} />
+                      {readings.length === 1 && <div className="empty" aria-hidden="true"><BooksSpot /><b>Paste a reading here</b><span>or drop Word or PDF files onto this box</span></div>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <div className="row end">
+                <FileButton onFiles={addReadings} multiple>{loading === "reading" ? "Opening…" : "Choose files"}</FileButton>
+                <span className="hint">Word or PDF</span>
+                <span className="grow" />
+                <button className="plain" onClick={() => patch((s) => ({ readings: [...s.readings, blankReading()] }))}><Icon name="plus" size={19} /> Another reading</button>
+              </div>
+            </Drop>
+            <Problem>{problem.reading}</Problem>
+          </section>
+        </div>
+
+        {/* ── step 3 ── */}
+        <section className="launch" aria-labelledby="s3">
+          <span className="num">3</span>
+          <div className="ready">
+            <h2 id="s3">{teacher ? (written.length > 1 ? "Check the essays" : "Check the essay") : "Check your essay"}</h2>
+            <ul>
+              <li className={written.length ? "ok" : ""}><Icon name={written.length ? "tick" : "ring"} size={18} /> {written.length ? (list ? `${plural(written.length, "essay")} added` : "Essay added") : "No essay yet"}</li>
+              <li className={used.length ? "ok" : ""}><Icon name={used.length ? "tick" : "ring"} size={18} /> {used.length ? `${plural(used.length, "reading")} added` : "No reading yet"}</li>
+            </ul>
+          </div>
+          <button className="tune" aria-expanded={tune} aria-controls="settings" onClick={() => setTune(!tune)}><Icon name="sliders" /> Settings <Icon name="down" size={16} /></button>
+          <button className="go" onClick={submit} disabled={busy || !!loading}>
+            {busy ? "Checking…" : teacher ? (written.length > 1 ? `Check ${written.length} essays` : "Check the essay") : "Check my essay"} <Icon name="right" size={22} />
+          </button>
+          {tune && (
+            <div className="sheet" id="settings">
+              <fieldset>
+                <legend>How closely should it look?</legend>
+                {Object.keys(LEVEL_TEXT).map((k) => (
+                  <label key={k} className={level === k ? "picked" : ""}><input type="radio" name="level" checked={level === k} onChange={() => patch({ level: k })} /><span><b>{LEVEL_TEXT[k][0]}</b>{LEVEL_TEXT[k][1]}</span></label>
+                ))}
+              </fieldset>
+              <label className="allow"><input type="checkbox" checked={skipQuotes} onChange={(e) => patch({ skipQuotes: e.target.checked })} /><span><b>Allow quotations</b>Words inside quotation marks are not counted as copied.</span></label>
+            </div>
+          )}
+        </section>
+
+        {/* ── what the marks mean, taught with one sentence ── */}
+        <section className="lesson" aria-labelledby="lesson">
+          <div className="lesson-head"><h2 id="lesson">What it looks for</h2><p>One sentence from a reading, used in three different ways.</p></div>
+          <figure className="origin">
+            <span className="origin-ic"><Icon name="book" size={22} /></span>
+            <blockquote>Trees in urban areas absorb pollutants and lower ambient temperatures during heatwaves.</blockquote>
+            <figcaption>The sentence in the reading, Okonkwo (2020)</figcaption>
+          </figure>
+          <ol className="cases">
+            <li className="case c-copied">
+              <h3><span><Icon name="copied" /></span>Copied word for word</h3>
+              <p className="paper"><span className="m copied">Trees in urban areas absorb pollutants and lower ambient temperatures</span> every summer.</p>
+              <footer><Icon name="x" size={17} /> Needs quotation marks and a citation</footer>
+            </li>
+            <li className="case c-similar">
+              <h3><span><Icon name="similar" /></span>Very similar wording</h3>
+              <p className="paper"><span className="m similar">Plants in cities absorb pollution and reduce ambient temperatures in heatwaves.</span></p>
+              <footer><Icon name="x" size={17} /> Too close. Swapping words is not enough</footer>
+            </li>
+            <li className="case c-fine">
+              <h3><span><Icon name="check" /></span>Your own words, with a citation</h3>
+              <p className="paper">Okonkwo (2020) shows that leafy streets stay cooler and have cleaner air when summers turn extreme.</p>
+              <footer><Icon name="check" size={17} /> A new sentence, and the author is named</footer>
+            </li>
+          </ol>
+        </section>
+
+        <ul className="perks">
+          {perks.map(([Art, title, text]) => <li key={title}><Art /><div><h3>{title}</h3><p>{text}</p></div></li>)}
+        </ul>
+      </div>
     </main>
   );
 }
