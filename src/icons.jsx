@@ -27,6 +27,12 @@ const D = {
   lock: <><rect x="5" y="10.500" width="14" height="10" rx="1.500" /><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500" /></>,
   alert: <><circle cx="12" cy="12" r="9" /><path d="M12 7.500V13M12 16.300v.1" /></>,
   note: <><path d="M4 5h16v11.500h-8L7.500 20v-3.500H4z" /><path d="M8 9h8M8 12.500h5" /></>,
+  ring: <circle cx="12" cy="12" r="9" />,
+  swap: <path d="M4 8.5h14M14.5 5L18 8.5 14.5 12M20 15.5H6M9.5 12L6 15.5 9.5 19" />,
+  search: <><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></>,
+  chev: <path d="M9.5 6l6 6-6 6" />,
+  chevl: <path d="M14.5 6l-6 6 6 6" />,
+  refresh: <><path d="M4.5 11a7.5 7.5 0 0 1 13.2-4l1.8 2" /><path d="M19.5 4.5V9H15" /><path d="M19.5 13a7.5 7.5 0 0 1-13.2 4l-1.8-2" /><path d="M4.5 19.5V15H9" /></>,
   table: <><rect x="3.500" y="5" width="17" height="14" rx="1.500" /><path d="M3.500 10h17M9.500 10v9" /></>,
 };
 
@@ -34,32 +40,5 @@ export default function Icon({ name, size = 20 }) {
   return (
     <svg className="icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
          strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{D[name]}</svg>
-  );
-}
-
-/* The reading on the left, the essay on the right. A solid line runs straight
-   across (copied); a broken one arrives a little different (reworded). */
-export function Picture() {
-  const line = (x, y, w, k) => <rect key={`${x}-${y}`} x={x} y={y} width={w} height="7" rx="3.500" fill={k || "#D3DEE8"} />;
-  return (
-    <svg className="picture" viewBox="0 0 400 220" role="img" aria-label="A reading and an essay side by side. One line is identical in both. Another line is nearly the same.">
-      <g transform="translate(8 14)">
-        <path d="M0 10a10 10 0 0 1 10-10h122v192H10a10 10 0 0 0-10 10z" fill="#005191" />
-        <path d="M12 0h120v182H12z" fill="#fff" stroke="#B9CADA" strokeWidth="1.500" />
-        {line(28, 22, 64, "#8FB0CB")}{line(28, 42, 88)}{line(28, 58, 76)}
-        {line(28, 80, 88, "#DD042B")}{line(28, 102, 88)}{line(28, 118, 70)}
-        {line(28, 140, 88, "#FDC300")}{line(28, 158, 60)}
-      </g>
-      <g transform="translate(236 24)">
-        <path d="M0 6a6 6 0 0 1 6-6h112l34 34v146a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6z" fill="#fff" stroke="#B9CADA" strokeWidth="1.500" />
-        <path d="M118 0v28a6 6 0 0 0 6 6h28" fill="#E6EEF5" stroke="#B9CADA" strokeWidth="1.500" />
-        {line(20, 24, 70, "#8FB0CB")}{line(20, 46, 108)}
-        {line(20, 66, 108, "#DD042B")}{line(20, 86, 108)}{line(20, 102, 92)}
-        {line(20, 128, 34, "#FDC300")}{line(58, 128, 22)}{line(84, 128, 44, "#FDC300")}
-        {line(20, 148, 108)}{line(20, 164, 66)}
-      </g>
-      <path className="draw" pathLength="1" d="M128 97.500C172 97.500 206 93.500 252 93.500" fill="none" stroke="#DD042B" strokeWidth="2.500" strokeLinecap="round" />
-      <path className="draw late" d="M128 157.500C172 157.500 206 155.500 252 155.500" fill="none" stroke="#C99700" strokeWidth="2.500" strokeLinecap="round" strokeDasharray="7 7" />
-    </svg>
   );
 }

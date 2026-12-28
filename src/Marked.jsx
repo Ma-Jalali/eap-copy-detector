@@ -56,18 +56,27 @@ export function MarkedEssay({ result, active, onPick, still }) {
 
 /* the essay from first word to last, squeezed into one line */
 export function Ribbon({ result, active, onPick, small }) {
-  const segs = [];
+  const segs = [], groups = [];
   result.words.forEach((w, i) => {
     const kind = w.mark || (w.quoted ? "quoted" : "clear");
     const last = segs[segs.length - 1];
     if (last && last.kind === kind && last.n === w.n) last.len++; else segs.push({ kind, n: w.n, len: 1, i });
+    const g = groups[groups.length - 1];
+    if (g && g.n === w.n) g.len++; else groups.push({ n: w.n, len: 1, i });
   });
   return (
-    <div className={`ribbon ${small ? "small" : ""}`} aria-hidden="true">
-      {segs.map((s, k) => (
-        <span key={s.i} className={`${s.kind} ${s.n && k && segs[k - 1].n && segs[k - 1].n !== s.n ? "gap" : ""} ${active && s.n === active ? "on" : ""}`} style={{ flexGrow: s.len }}
-          onClick={s.n && onPick ? () => onPick(s.n) : undefined} title={s.n && !small ? `Passage ${s.n}` : undefined} />
-      ))}
+    <div className={`map ${small ? "small" : ""}`} aria-hidden="true">
+      <div className="ribbon">
+        {segs.map((s, k) => (
+          <span key={s.i} className={`${s.kind} ${s.n && k && segs[k - 1].n && segs[k - 1].n !== s.n ? "gap" : ""} ${active && s.n === active ? "on" : ""}`} style={{ flexGrow: s.len }}
+            onClick={s.n && onPick ? () => onPick(s.n) : undefined} />
+        ))}
+      </div>
+      {!small && onPick && (
+        <div className="ribbon-nums">
+          {groups.map((g) => <span key={g.i} style={{ flexGrow: g.len }}>{g.n && <button tabIndex={-1} className={active === g.n ? "on" : ""} onClick={() => onPick(g.n)}>{g.n}</button>}</span>)}
+        </div>
+      )}
     </div>
   );
 }

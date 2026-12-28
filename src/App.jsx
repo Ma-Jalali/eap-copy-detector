@@ -138,7 +138,22 @@ export default function App() {
     return rows.sort((a, b) => (state.sort === "name" ? a.name.localeCompare(b.name) : share(b.r) - share(a.r)));
   };
   const rows = ready && teacher && written.length > 1 ? classRows() : null;
-  const following = rows && page === "result" ? rows[rows.findIndex((x) => x.e.id === current.id) + 1] : null;
+  const at = rows && page === "result" ? rows.findIndex((x) => x.e.id === current.id) : -1;
+  const around = at >= 0 ? { previous: rows[at - 1] || null, following: rows[at + 1] || null, place: [at + 1, rows.length] } : {};
+
+  /* the way through the tool, always in view */
+  const checked = used.length > 0 && written.some((e) => e.first);
+  const multi = teacher && written.length > 1;
+  const trail = [
+    { id: "setup", icon: "essay", label: multi ? "Essays and readings" : "Essay and readings", can: true },
+    ...(multi ? [{ id: "class", icon: "people", label: "Class list", can: checked }] : []),
+    { id: "result", icon: "search", label: multi ? "One student" : "Results", can: checked },
+  ];
+  const here = trail.findIndex((t) => t.id === page);
+  const jump = (id) => {
+    if (id === page) return;
+    if (id === "result") go("result", (current || written[0]).id); else go(id);
+  };
   const shared = { state, patch, patchEssay, say, go, teacher };
 
   return (
@@ -146,26 +161,45 @@ export default function App() {
       <div className="screen">
         <header className="mast">
           <div className="wrap">
-            <img src={white} alt="The University of Sydney" width="144" height="50" />
-            <span className="product">Essay Copy Detector</span>
-            <span className="grow" />
+            <div className="brand">
+              <img src={white} alt="The University of Sydney" width="132" height="46" />
+              <span className="product">Essay Copy Detector</span>
+            </div>
+            <nav className="trail" aria-label="Steps">
+              <ol>
+                {trail.map((t, i) => {
+                  const where = i < here ? "was" : i === here ? "now" : "next";
+                  return (
+                    <li key={t.id} className={where}>
+                      <button onClick={() => jump(t.id)} disabled={where !== "now" && !t.can} aria-current={where === "now" ? "step" : undefined}>
+                        <span className="pip"><Icon name={where === "was" ? "check" : t.icon} size={16} /></span>{t.label}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </nav>
             {(page !== "setup" || written.length > 0 || used.length > 0) && (
-              <button className="onblue" onClick={startAgain}>Start again</button>
+              <button className="onblue" onClick={startAgain}><Icon name="refresh" size={18} /> Start again</button>
             )}
           </div>
         </header>
 
         {page === "setup" && <Setup {...shared} used={used} written={written} busy={busy} onCheck={check} onExample={example} />}
-        {page === "class" && <ClassList {...shared} rows={rows} onNext={nextStudent} />}
+        {page === "class" && <ClassList {...shared} rows={rows} readings={used} onNext={nextStudent} />}
         {page === "result" && (
           <Results key={current.id} {...shared} essay={current} result={resultFor(current)} prepared={prepared} readings={used}
-            many={!!rows} following={following} onNext={nextStudent} />
+            many={!!rows} {...around} onNext={nextStudent} />
         )}
 
         <footer className="foot">
           <div className="wrap">
-            <p><Icon name="lock" size={18} /> Your text stays on this computer. It is never uploaded, and it is cleared when you close this tab.</p>
-            <p>This tool compares an essay only with the readings you add. It does not search the internet or look for AI writing.</p>
+            <img src={white} alt="" width="118" height="41" />
+            <ul>
+              <li><span><Icon name="lock" size={18} /></span><p><b>Private.</b> Your text stays on this computer. It is never uploaded, and it is cleared when you close this tab.</p></li>
+              <li><span><Icon name="book" size={18} /></span><p><b>What it checks.</b> Only the readings you add. It does not search the internet or look for AI writing.</p></li>
+              <li><span><Icon name="bulb" size={18} /></span><p><b>A guide, not a judge.</b> It shows which words match. People decide what that means.</p></li>
+            </ul>
           </div>
         </footer>
       </div>
@@ -175,6 +209,7 @@ export default function App() {
       <div className="toasts" role="status">
         {toast && (
           <div className="toast">
+            <Icon name="tick" size={19} />
             <span>{toast.text}</span>
             {toast.undo && <button onClick={() => { toast.undo(); setToast(null); }}>Undo</button>}
           </div>
