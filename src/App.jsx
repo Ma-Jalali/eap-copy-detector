@@ -207,7 +207,6 @@ export default function App() {
   const fileIn = useRef(null);
   const fileFor = useRef("essay");
   const noteTimer = useRef(null);
-  const justFound = useRef(false);
 
   /* a refresh by accident should not lose the texts; closing the tab clears them */
   useEffect(() => {
@@ -243,7 +242,6 @@ export default function App() {
     const used = sources.filter((s) => s.text.trim());
     if (!used.length) return say("Paste at least one reading");
     const res = findAll(essay, used, minW, ignoreQuotes);
-    justFound.current = true;
     setResult(res);
     window.scrollTo(0, 0);
     setActiveId(res.matches.length ? 1 : null);
@@ -323,13 +321,14 @@ export default function App() {
   /* scroll both leaves to the selected match */
   useEffect(() => {
     if (activeId == null) return;
-    /* on a phone, new results open at the top, at the figures */
-    const first = justFound.current; justFound.current = false;
-    if (first && window.innerWidth < 1000) return;
+    /* move each page to its mark without moving the window itself */
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const t = setTimeout(() => {
-      ["essay", "src"].forEach((p) => {
-        const el = markEl(p, activeId);
-        if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      [["essay", leafL.current], ["src", leafR.current]].forEach(([pane, box]) => {
+        const el = markEl(pane, activeId);
+        if (!el || !box) return;
+        const r = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+        box.scrollTo({ top: Math.max(0, r.top - b.top + box.scrollTop - (box.clientHeight - r.height) / 2), behavior: calm ? "auto" : "smooth" });
       });
     }, 50);
     return () => clearTimeout(t);
