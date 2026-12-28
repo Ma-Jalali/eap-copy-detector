@@ -1,127 +1,47 @@
 # Essay Copy Detector
 
-A web-based tool from the University of Sydney to detect copied content in student essays. It analyzes how many words have been copied word-for-word from source texts without paraphrasing.
+Compares an essay with its readings and shows which sentences were copied, which were only slightly changed, and where they came from. Made for students and teachers of English for Academic Purposes.
 
-## Features
+**Live site:** https://ma-jalali.github.io/eap-copy-detector/
 
-- **Verbatim Detection**: Identifies exact word-for-word copying from source texts
-- **Paraphrase Detection**: Flags closely paraphrased sentences using content-based overlap
-- **Visual Annotation**: Color-coded essay view showing what was copied vs. original work
-- **Multi-Source Support**: Compare against up to 5 source documents
-- **No Data Upload**: Runs entirely in the browser — your essay text never leaves your computer
-- **Export Options**: Download reports, copy stats, or print results
+## What it marks
 
-## Setup Instructions
+| Mark | Meaning |
+| --- | --- |
+| Red, solid line | **Copied word for word.** By default, four or more words in a row that match a reading. |
+| Gold, dashed line | **Very similar wording.** The sentence follows a reading closely, with some words swapped, reordered or changed in form. |
+| Blue line | **In quotation marks.** Not counted as copied. Quotations without a citation are pointed out. |
 
-### Prerequisites
-- Node.js 16+ and npm installed
-- A GitHub account with a repository
+The reference list at the end of an essay is not checked. The tool gives percentages and passages, and does not judge how serious they are.
 
-### Local Development
+## For students
 
-1. **Clone or create the repository:**
-```bash
-git clone https://github.com/YOUR-USERNAME/eap-copy-detector.git
-cd eap-copy-detector
-```
+1. Add your essay and the readings you used. Paste the text, or choose Word or PDF files.
+2. Choose **Check my essay**.
+3. Go through the passages. **Rewrite this** hides the reading, suggests ways to begin, and checks your new sentence as you type.
+4. Copy the finished essay back into your document.
 
-2. **Install dependencies:**
-```bash
-npm install
-```
+## For teachers
 
-3. **Run locally:**
-```bash
-npm start
-```
-The app will open at `http://localhost:3000`
+Choose **I am a teacher** to add several essays at once (each file name becomes the student's name), see the whole class in one list, write notes on each passage, and print or copy feedback. The class list can be saved for Excel.
 
-4. **Build for production:**
-```bash
-npm run build
-```
+## Limits
 
-### Deploy to GitHub Pages
-
-#### Step 1: Update package.json
-Edit the `homepage` field in `package.json`:
-```json
-"homepage": "https://YOUR-USERNAME.github.io/eap-copy-detector"
-```
-
-#### Step 2: Push to GitHub
-
-1. Create a new repository on GitHub named `eap-copy-detector`
-
-2. Initialize git in your project (if not already done):
-```bash
-git init
-git add .
-git commit -m "Initial commit"
-git branch -M main
-git remote add origin https://github.com/YOUR-USERNAME/eap-copy-detector.git
-git push -u origin main
-```
-
-#### Step 3: Configure GitHub Pages
-
-1. Go to your repository on GitHub
-2. Navigate to **Settings** → **Pages**
-3. Under "Build and deployment":
-   - Source: Select "GitHub Actions"
-   - The workflow file (`.github/workflows/deploy.yml`) will automatically deploy on push to `main`
-
-#### Step 4: Enable GitHub Actions
-
-1. Go to **Settings** → **Actions** → **General**
-2. Under "Workflow permissions", select:
-   - ✓ "Read and write permissions"
-   - ✓ "Allow GitHub Actions to create and approve pull requests"
-3. Save
-
-#### Step 5: Deploy
-
-The app will automatically deploy when you push to the `main` branch. Watch the **Actions** tab to see the build progress.
-
-Once complete, your site will be live at: `https://YOUR-USERNAME.github.io/eap-copy-detector`
-
-## How It Works
-
-### Analysis Engine
-- **Tokenization**: Breaks text into normalized tokens (lowercase, punctuation removed)
-- **N-gram Matching**: Finds exact matches of n-word sequences between essay and sources
-- **Sentence Classification**: Categorizes sentences as:
-  - **Verbatim** (≥34% word overlap with source)
-  - **Paraphrased** (≥62% content word overlap with source)
-  - **Original** (student's own work)
-
-### Filtering
-- Ignores stop words (a, the, and, or, etc.) when counting
-- Can optionally ignore quoted text
-- Minimum run length: configurable (default 4 words)
-
-## Settings
-
-| Setting | Default | Description |
-|---------|---------|-------------|
-| Minimum run length | 4 words | Shortest sequence to flag as copied |
-| Ignore quoted text | On | Don't flag text within quotation marks |
+- It compares an essay only with the readings you add. It does not search the internet or detect AI writing.
+- Near-copies are found with word forms, a built-in list of related words, and word order. Unusual synonyms can be missed, so a result of "no match" is not proof.
+- Scanned PDFs have no text to read and cannot be opened.
 
 ## Privacy
 
-This tool processes all text entirely in your web browser. No text is sent to any server or stored online. Your essay and source texts remain completely private.
+Everything happens in the browser. Nothing is uploaded, and the text is cleared when the tab is closed.
 
-## Browser Compatibility
+## Development
 
-- Chrome/Edge 88+
-- Firefox 87+
-- Safari 14+
-- Any modern browser with ES2020+ support
+```
+npm install
+npm start
+npm test
+npm run build
+```
 
-## License
-
-© The University of Sydney
-
-## Support
-
-For questions or issues, open a GitHub issue in this repository.
+The comparison is in `src/lib/engine.js`, the related words in `src/lib/words.js`, and file reading in `src/lib/files.js`. `src/lib/fixtures.js` holds the sentences used to measure accuracy. Pushing to `main` publishes the site.
