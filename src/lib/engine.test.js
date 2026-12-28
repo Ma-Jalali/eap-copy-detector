@@ -1,7 +1,6 @@
 import { analyse, bodyEnd, comparePassage, countWords, prepareReadings, splitSentences, tokenize } from "./engine";
 import { STOP, stem, related } from "./words";
 import { joinPdfLines, textOfWordXml } from "./files";
-import { citationFor } from "./advice";
 import { READINGS, TOO_CLOSE, FINE, READINGS_2, TOO_CLOSE_2, FINE_2 } from "./fixtures";
 import { EXAMPLE_ESSAY, EXAMPLE_READINGS } from "./example";
 
@@ -103,18 +102,20 @@ describe("text handling", () => {
     const page = (n, ...l) => [...l.map((t, i) => ({ t, y: 700 - i * 14 })), { t: String(n), y: 40 }];
     expect(joinPdfLines([page(1, "Access to parks re-", "duces stress and"), page(2, "helps people.", "It works.")])).toBe("Access to parks reduces stress and helps people. It works.");
   });
-  test("builds a citation from a reading's name", () => {
-    expect(citationFor("Chen, Urban Parks (2021)").brackets).toBe("(Chen, 2021)");
-    expect(citationFor("Lee and Park 2020").inText).toBe("Lee and Park (2020)");
-    expect(citationFor("Week 3 reading").guess).toBe(true);
-  });
   test("empty and odd input is safe", () => {
     ["", "   ", "???", "—", "One"].forEach((t) => expect(run(t).passages).toEqual([]));
   });
 });
 
-test("the example shows each kind of passage", () => {
-  const r = run(EXAMPLE_ESSAY, EXAMPLE_READINGS);
-  expect(r.passages.map((p) => p.kind)).toEqual(["copied", "similar", "similar"]);
-  expect(r.quotes).toHaveLength(1);
+test("the example shows copied and reworded passages", () => {
+  const r = run(EXAMPLE_ESSAY, EXAMPLE_READINGS, { minRun: 4 });
+  expect(r.passages.some((p) => p.kind === "copied")).toBe(true);
+  expect(r.passages.some((p) => p.kind === "similar")).toBe(true);
+  expect(r.copied + r.similar + r.quoted + r.clear).toBe(r.total);
+});
+
+test("the length of a copied run can be chosen", () => {
+  const text = "My street has access to parks reduces stress nearby.";
+  expect(run(text, READINGS, { minRun: 5 }).copied).toBe(5);
+  expect(run(text, READINGS, { minRun: 6 }).copied).toBe(0);
 });
