@@ -200,8 +200,8 @@ function closeness(E, S, weight, level) {
 }
 
 /* ── the comparison ── */
-export function analyse(essay, prepared, { level = "normal", skipQuotes = true, ignored = [] } = {}) {
-  const L = LEVELS[level];
+export function analyse(essay, prepared, { level = "normal", minRun = 0, skipQuotes = true, ignored = [] } = {}) {
+  const L = minRun ? { ...LEVELS[minRun <= 3 ? "strict" : "normal"], run: minRun } : LEVELS[level];
   const { src, index, byKey, weight } = prepared;
   const end = bodyEnd(essay);
   const body = essay.slice(0, end);
